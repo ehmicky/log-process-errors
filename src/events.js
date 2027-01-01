@@ -26,8 +26,13 @@ export const handleEvent = async (
   }
 
   const error = getError(valueA, event)
-  await onError(error, event)
-  exitProcess(exit, event)
+
+  // The process must exit even if `onError()` throws or rejects
+  try {
+    await onError(error, event)
+  } finally {
+    exitProcess(exit, event)
+  }
 }
 
 // `rejectionHandled` pass a `Promise` as argument. The other events pass the

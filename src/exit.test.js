@@ -1,4 +1,5 @@
 import process, { nextTick, version } from 'node:process'
+import { setImmediate as pSetImmediate } from 'node:timers/promises'
 import { promisify } from 'node:util'
 
 import test from 'ava'
@@ -150,3 +151,18 @@ test.serial('wait for async onError() before exiting', async (t) => {
 })
 
 removeProcessListeners()
+
+test.serial('exit process even if onError() throws', async (t) => {
+  const stopLogging = startExitLogging({
+    exit: true,
+    onError: () => {
+      throw new Error('onError failure')
+    },
+  })
+
+  await emit('uncaughtException')
+  await pSetImmediate()
+  t.is(process.exitCode, EXIT_CODE)
+
+  stopLogging()
+})
